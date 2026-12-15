@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Build rota{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Build the rota from a pattern</h1>
+  <p class="muted">Write the cycle once and let it repeat. Days that already have a shift are left alone, so running it twice won't create duplicates.</p>
+</div>
+<section class="card narrow">
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<p class="error">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    <fieldset>
+      <legend>Who</legend>
+      <div class="checks">{% for box in form.members %}<label class="check">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}</div>
+      {% if form.members.errors %}<p class="error">{{ form.members.errors|join:" " }}</p>{% endif %}
+    </fieldset>
+    {% for field in form %}
+      {% if field.name != "members" %}
+        <label>{{ field.label }} {{ field }}
+          {% if field.help_text %}<span class="muted small">{{ field.help_text }}</span>{% endif %}
+          {% if field.errors %}<span class="error">{{ field.errors|join:" " }}</span>{% endif %}
+        </label>
+      {% endif %}
+    {% endfor %}
+    <button class="btn">Generate shifts</button>
+  </form>
+</section>
+<section class="card narrow">
+  <h2>Common 12-hour patterns</h2>
+  <ul class="small">
+    <li><code>DDNN----</code> with stagger 2 for four crews. Every day and every night is covered by one crew.</li>
+    <li>Several people in one crew? Generate each crew separately with stagger 0 and its own offset.</li>
+    <li><code>DD--NN--</code> gives a full day off between days and nights.</li>
+    <li><code>DDDD----NNNN----</code> with stagger 4 for four crews, if people prefer longer blocks.</li>
+  </ul>
+</section>
+{% endblock %}

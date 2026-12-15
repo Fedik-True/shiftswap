@@ -1,0 +1,7 @@
+<div class="problems" role="alert">
+  <strong>{{ heading }}</strong>
+  {% for person, found in problems.items %}
+    <p>{% if person.pk == user.pk %}For you{% else %}For {{ person.get_full_name|default:person.username }}{% endif %}:</p>
+    <ul>{% for v in found %}<li>{{ v.message }}</li>{% endfor %}</ul>
+  {% endfor %}
+</div>

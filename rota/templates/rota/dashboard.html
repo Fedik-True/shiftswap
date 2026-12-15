@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}My shifts{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Hi {{ user.first_name|default:user.username }}</h1>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat__value">{{ month_count }}</span><span class="stat__label">shifts in {{ month_label }}</span></div>
+  <div class="stat"><span class="stat__value">{{ month_hours|floatformat:"0" }} h</span><span class="stat__label">planned in {{ month_label }}</span></div>
+  <a class="stat stat--link" href="{% url 'rota:board' %}"><span class="stat__value">{{ board_count }}</span><span class="stat__label">shifts on the swap board</span></a>
+  {% if nav_membership.is_lead %}
+    <a class="stat stat--link{% if pending_count %} stat--alert{% endif %}" href="{% url 'rota:approvals' %}"><span class="stat__value">{{ pending_count }}</span><span class="stat__label">waiting for your approval</span></a>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Next shifts</h2>
+    {% if upcoming %}
+      <ul class="shiftlist">
+        {% for shift in upcoming %}
+          <li class="shiftlist__item">
+            <span class="chip tone-{{ shift.shift_type.tone }}">{{ shift.shift_type.code }}</span>
+            <div class="shiftlist__when">
+              <strong>{{ shift.day|date:"D j M" }}</strong>
+              <span class="muted">{{ shift.shift_type.name }}, {{ shift.starts_at|time:"H:i" }} to {{ shift.ends_at|time:"H:i" }}</span>
+            </div>
+            {% if shift.active_requests %}
+              <span class="tag">{{ shift.active_requests.0.get_status_display }}</span>
+            {% elif shift.is_future %}
+              <details class="offer">
+                <summary class="btn btn--small btn--ghost">Offer</summary>
+                <form method="post" action="{% url 'rota:offer' shift.pk %}" class="offer__form">
+                  {% csrf_token %}
+                  <label>Note for colleagues <input name="note" maxlength="200" placeholder="e.g. Dentist that morning, happy to trade for a night"></label>
+                  <button class="btn btn--small">Put on the board</button>
+                </form>
+              </details>
+            {% else %}
+              <span class="tag tag--live">Now</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No shifts planned. Enjoy it while it lasts.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>My requests</h2>
+    {% if my_requests %}
+      <ul class="reqlist">
+        {% for r in my_requests %}
+          <li>
+            <span class="status status--{{ r.status }}">{{ r.get_status_display }}</span>
+            {% if r.requested_by_id == user.pk %}
+              You offered the {{ r.shift.shift_type.name|lower }} on {{ r.shift.day|date:"D j M" }}{% if r.taken_by %}, {{ r.taken_by.first_name|default:r.taken_by.username }} took it{% if r.return_shift %} and gives back {{ r.return_shift.shift_type.name|lower }} {{ r.return_shift.day|date:"D j M" }}{% endif %}{% endif %}.
+              {% if r.status == "open" or r.status == "pending" %}
+                <form method="post" action="{% url 'rota:cancel' r.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{% url 'rota:dashboard' %}"><button class="link">Cancel</button></form>
+              {% endif %}
+            {% else %}
+              You took {{ r.requested_by.first_name|default:r.requested_by.username }}'s {{ r.shift.shift_type.name|lower }} on {{ r.shift.day|date:"D j M" }}.
+              {% if r.status == "pending" %}
+                <form method="post" action="{% url 'rota:withdraw' r.pk %}" class="inline">{% csrf_token %}<button class="link">Step back</button></form>
+              {% endif %}
+            {% endif %}
+            {% if r.lead_comment %}<div class="muted small">Lead: “{{ r.lead_comment }}”</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Nothing yet. Offer a shift on the left, or see what colleagues need on the swap board.</p>
+    {% endif %}
+
+    <h2 class="mt">Calendar on your phone</h2>
+    <p class="muted small">Subscribe to this address in Google Calendar, Outlook or Apple Calendar. It updates by itself after every swap. Keep it private, anyone with the link can see your shifts.</p>
+    <input class="copy" readonly value="{{ calendar_url }}" aria-label="Calendar feed address">
+  </section>
+</div>
+{% endblock %}

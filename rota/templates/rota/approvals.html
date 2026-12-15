@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Approvals</h1>
+  <p class="muted">Every swap is checked again right before you approve it, because schedules change in the meantime.</p>
+</div>
+
+{% for r in pending %}
+  <section class="card approval">
+    <div class="approval__body">
+      <h2>{{ r.requested_by.get_full_name|default:r.requested_by.username }} → {{ r.taken_by.get_full_name|default:r.taken_by.username }}</h2>
+      <p>
+        <span class="chip tone-{{ r.shift.shift_type.tone }}">{{ r.shift.shift_type.code }}</span>
+        {{ r.shift.shift_type.name }}, {{ r.shift.day|date:"D j M" }}
+        {% if r.return_shift %}
+          <span class="muted">in exchange for</span>
+          <span class="chip tone-{{ r.return_shift.shift_type.tone }}">{{ r.return_shift.shift_type.code }}</span>
+          {{ r.return_shift.shift_type.name }}, {{ r.return_shift.day|date:"D j M" }}
+        {% else %}
+          <span class="muted">(simple handover)</span>
+        {% endif %}
+      </p>
+      {% if r.note %}<p class="muted small">“{{ r.note }}”</p>{% endif %}
+      {% if r.problems %}
+        {% include "rota/_problems.html" with problems=r.problems heading="Cannot be approved any more:" %}
+      {% else %}
+        <p class="ok small">Rules check passed for both people.</p>
+      {% endif %}
+    </div>
+    <div class="approval__actions">
+      <form method="post" action="{% url 'rota:approve' r.pk %}">{% csrf_token %}<button class="btn" {% if r.problems %}disabled{% endif %}>Approve</button></form>
+      <form method="post" action="{% url 'rota:reject' r.pk %}" class="stack stack--tight">
+        {% csrf_token %}
+        <input name="comment" maxlength="200" placeholder="Reason (optional)" aria-label="Reason for rejecting">
+        <button class="btn btn--ghost">Reject</button>
+      </form>
+    </div>
+  </section>
+{% empty %}
+  <section class="card"><p class="muted">Nothing waiting. Good time for a coffee.</p></section>
+{% endfor %}
+
+{% if recent %}
+  <section class="card">
+    <h2>Recently decided</h2>
+    <ul class="reqlist">
+      {% for r in recent %}
+        <li><span class="status status--{{ r.status }}">{{ r.get_status_display }}</span> {{ r.shift.shift_type.name }} {{ r.shift.day|date:"D j M" }}, {{ r.requested_by.first_name|default:r.requested_by.username }} → {{ r.taken_by.first_name|default:r.taken_by.username|default:"–" }} <span class="muted small">{{ r.decided_at|date:"j M H:i" }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="login">
+  <h1>Log in</h1>
+  <p class="muted">Swap shifts with your team without the group chat chaos.</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<p class="error">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    <label>Username <input name="username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}"></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn">Log in</button>
+  </form>
+  {% if demo_mode %}
+    <aside class="demo">
+      <strong>Demo accounts</strong> (password <code>demo1234</code>)
+      <ul>
+        <li><code>lead</code> approves swaps and builds the rota</li>
+        <li><code>martin</code>, <code>jana</code>, <code>peter</code> and others are regular workers</li>
+      </ul>
+    </aside>
+  {% endif %}
+</section>
+{% endblock %}

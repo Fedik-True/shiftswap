@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Take a shift{% endblock %}
+{% block content %}
+<p><a href="{% url 'rota:board' %}">← Back to the board</a></p>
+<section class="card narrow">
+  <h1><span class="chip tone-{{ swap.shift.shift_type.tone }}">{{ swap.shift.shift_type.code }}</span> {{ swap.shift.shift_type.name }} shift, {{ swap.shift.day|date:"l j F" }}</h1>
+  <p>{{ swap.shift.starts_at|time:"H:i" }} to {{ swap.shift.ends_at|time:"H:i" }}, {{ swap.shift.hours|floatformat:"0" }} hours. Offered by {{ swap.requested_by.get_full_name|default:swap.requested_by.username }}.</p>
+  {% if swap.note %}<blockquote>{{ swap.note }}</blockquote>{% endif %}
+
+  {% if not can_take %}
+    <p class="muted">This request is {{ swap.get_status_display|lower }}{% if swap.requested_by_id == user.pk %} and it is your own shift{% endif %}.</p>
+  {% else %}
+    {% if problems %}
+      {% include "rota/_problems.html" with heading="This swap would break the rules, so it was not saved." %}
+    {% elif preview %}
+      {% include "rota/_problems.html" with problems=preview heading="Heads up. Taking it without giving one back would cause this:" %}
+      <p class="muted small">Giving back one of your shifts nearby might solve it. The check runs again when you confirm.</p>
+    {% else %}
+      <p class="ok">Fits your schedule. No rest-time problems if you take it.</p>
+    {% endif %}
+
+    <form method="post" class="stack">
+      {% csrf_token %}
+      <label>{{ form.return_shift.label }} {{ form.return_shift }}</label>
+      <button class="btn">Take this shift</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

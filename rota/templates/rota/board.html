@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Swap board{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Swap board</h1>
+  <p class="muted">Shifts your colleagues want to give away. Taking one checks your rest time first, so you can't accidentally end up with a night and then a morning.</p>
+</div>
+
+<section class="card">
+  <h2>Up for grabs</h2>
+  {% if others %}
+    <table class="table">
+      <thead><tr><th>Shift</th><th>From</th><th>Note</th><th></th></tr></thead>
+      <tbody>
+        {% for r in others %}
+          <tr>
+            <td><span class="chip tone-{{ r.shift.shift_type.tone }}">{{ r.shift.shift_type.code }}</span> {{ r.shift.day|date:"D j M" }}, {{ r.shift.starts_at|time:"H:i" }} to {{ r.shift.ends_at|time:"H:i" }}</td>
+            <td>{{ r.requested_by.get_full_name|default:r.requested_by.username }}</td>
+            <td class="muted">{{ r.note|default:"–" }}</td>
+            <td class="right"><a class="btn btn--small" href="{% url 'rota:take' r.pk %}">Look</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">The board is empty. Everyone seems happy with their shifts for once.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>What I put up</h2>
+  {% if mine %}
+    <ul class="reqlist">
+      {% for r in mine %}
+        <li>
+          <span class="status status--{{ r.status }}">{{ r.get_status_display }}</span>
+          {{ r.shift.shift_type.name }} on {{ r.shift.day|date:"D j M" }}
+          {% if r.taken_by %}, taken by {{ r.taken_by.get_full_name|default:r.taken_by.username }}{% if r.return_shift %}, you get their {{ r.return_shift.shift_type.name|lower }} on {{ r.return_shift.day|date:"D j M" }}{% endif %}{% endif %}
+          <form method="post" action="{% url 'rota:cancel' r.pk %}" class="inline">{% csrf_token %}<button class="link">Cancel</button></form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">You have nothing on the board. Offer a shift from <a href="{% url 'rota:dashboard' %}">My shifts</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

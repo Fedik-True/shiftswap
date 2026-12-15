@@ -1,0 +1,45 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Shiftswap{% endblock %} · Shiftswap</title>
+  <link rel="icon" href="{% static 'rota/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'rota/style.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'rota:dashboard' %}">
+      <img src="{% static 'rota/favicon.svg' %}" alt="" width="22" height="22">
+      Shiftswap
+    </a>
+    {% if user.is_authenticated and nav_membership %}
+      <nav class="mainnav" aria-label="Main">
+        {% url 'rota:dashboard' as u_dash %}{% url 'rota:calendar' as u_cal %}{% url 'rota:board' as u_board %}{% url 'rota:approvals' as u_appr %}{% url 'rota:builder' as u_build %}
+        <a href="{{ u_dash }}" {% if request.path == u_dash %}aria-current="page"{% endif %}>My shifts</a>
+        <a href="{{ u_cal }}" {% if request.path == u_cal %}aria-current="page"{% endif %}>Team rota</a>
+        <a href="{{ u_board }}" {% if request.path == u_board %}aria-current="page"{% endif %}>Swap board</a>
+        {% if nav_membership.is_lead %}
+          <a href="{{ u_appr }}" {% if request.path == u_appr %}aria-current="page"{% endif %}>Approvals{% if nav_pending %} <span class="badge">{{ nav_pending }}</span>{% endif %}</a>
+          <a href="{{ u_build }}" {% if request.path == u_build %}aria-current="page"{% endif %}>Build rota</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+    {% if user.is_authenticated %}
+      <div class="who">
+        <span>{{ user.get_full_name|default:user.username }}{% if nav_membership %} · {{ nav_membership.team.name }}{% endif %}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="page">
+    {% if messages %}
+      <ul class="flash" role="status">
+        {% for message in messages %}<li class="flash__item flash__item--{{ message.tags }}">{{ message }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

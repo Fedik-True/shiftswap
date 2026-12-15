@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Team rota{% endblock %}
+{% block content %}
+<div class="head head--split">
+  <h1>Team rota</h1>
+  <div class="pager">
+    <a class="btn btn--ghost btn--small" href="?from={{ prev_start|date:'Y-m-d' }}">← Week</a>
+    <span>{{ start|date:"j M" }} to {{ end|date:"j M Y" }}</span>
+    <a class="btn btn--ghost btn--small" href="?from={{ next_start|date:'Y-m-d' }}">Week →</a>
+    <a class="btn btn--ghost btn--small" href="{% url 'rota:calendar' %}">Today</a>
+  </div>
+</div>
+
+<div class="legend">
+  {% for t in shift_types %}<span><span class="chip tone-{{ t.tone }}">{{ t.code }}</span> {{ t.name }} {{ t.start_time|time:"H:i" }}, {{ t.hours }} h</span>{% endfor %}
+  <span><span class="chip chip--offered">D</span> offered for swap</span>
+</div>
+
+<div class="rota-wrap">
+  <table class="rota">
+    <thead>
+      <tr>
+        <th scope="col" class="rota__name">Person</th>
+        {% for d in days %}
+          <th scope="col" class="{% if d.today %}is-today{% endif %}{% if d.weekend %} is-weekend{% endif %}">
+            <span class="rota__dow">{{ d.date|date:"D" }}</span><span class="rota__dom">{{ d.date|date:"j" }}</span>
+          </th>
+        {% endfor %}
+        <th scope="col">Hours</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr class="{% if row.is_me %}is-me{% endif %}">
+          <th scope="row" class="rota__name">
+            {{ row.membership.user.get_full_name|default:row.membership.user.username }}
+            {% if row.membership.crew %}<span class="muted small">crew {{ row.membership.crew }}</span>{% endif %}
+          </th>
+          {% for c in row.cells %}
+            <td class="{% if c.today %}is-today{% endif %}{% if c.weekend %} is-weekend{% endif %}">
+              {% if c.shift %}
+                <span class="chip tone-{{ c.shift.shift_type.tone }}{% if c.offered %} chip--offered{% endif %}" title="{{ c.shift.shift_type.name }} {{ c.shift.starts_at|time:'H:i' }} to {{ c.shift.ends_at|time:'H:i' }}{% if c.offered %}, offered for swap{% endif %}">{{ c.shift.shift_type.code }}</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+          <td class="rota__hours">{{ row.hours|floatformat:"0" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="16" class="muted">Nobody in this team yet.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      {% for cov in coverage_rows %}
+        <tr>
+          <th scope="row" class="rota__name">{{ cov.type.name }} cover</th>
+          {% for c in cov.cells %}
+            <td class="{% if c.today %}is-today{% endif %}{% if c.weekend %} is-weekend{% endif %}{% if not c.count %} is-gap{% endif %}">{{ c.count }}</td>
+          {% endfor %}
+          <td></td>
+        </tr>
+      {% endfor %}
+    </tfoot>
+  </table>
+</div>
+<p class="muted small">A cell marked 0 in the cover rows means nobody is planned for that shift. Leads can fill the rota from a pattern on the Build rota page.</p>
+{% endblock %}
